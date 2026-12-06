@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>오늘의 체크리스트</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; padding: 40px 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f5f3ef; color: #292722;
+    }
+    .app {
+      width: min(100%, 520px); margin: 0 auto; padding: 28px;
+      background: #fff; border: 1px solid #e8e3da; border-radius: 22px;
+      box-shadow: 0 12px 35px rgba(45, 38, 27, .06);
+    }
+    .eyebrow { color: #9a8061; font-size: 12px; letter-spacing: .14em; font-weight: 700; }
+    h1 { margin: 10px 0 6px; font-size: 30px; }
+    .sub { margin: 0 0 24px; color: #817d75; font-size: 14px; }
+    form { display: flex; gap: 8px; }
+    input {
+      min-width: 0; flex: 1; padding: 13px 14px; border: 1px solid #ddd7cc;
+      border-radius: 12px; font-size: 15px; outline: none;
+    }
+    input:focus { border-color: #9a8061; }
+    button {
+      border: 0; border-radius: 12px; padding: 0 17px;
+      background: #514638; color: white; font-size: 14px; cursor: pointer;
+    }
+    .summary { display: flex; justify-content: space-between; margin: 22px 0 10px; color: #817d75; font-size: 13px; }
+    .track { height: 6px; background: #eeeae3; border-radius: 99px; overflow: hidden; }
+    .fill { height: 100%; width: 0%; background: #9a8061; transition: width .2s; }
+    ul { list-style: none; padding: 0; margin: 18px 0 0; }
+    li {
+      display: flex; align-items: center; gap: 11px; padding: 13px 2px;
+      border-bottom: 1px solid #f0ede8;
+    }
+    li:last-child { border-bottom: 0; }
+    li span { flex: 1; overflow-wrap: anywhere; }
+    li.done span { color: #aaa49a; text-decoration: line-through; }
+    .check { width: 18px; height: 18px; accent-color: #78634a; cursor: pointer; }
+    .delete { padding: 6px 9px; color: #8d877e; background: #f4f1ec; }
+    .empty { padding: 24px 0 8px; text-align: center; color: #aaa49a; font-size: 14px; }
+    .foot { margin-top: 22px; text-align: center; color: #aaa49a; font-size: 11px; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="eyebrow">MY DAILY ROUTINE</div>
+    <h1>오늘의 체크리스트</h1>
+    <p class="sub">작은 할 일부터 하나씩 완료해 봐요.</p>
+
+    <form id="task-form">
+      <input id="task-input" type="text" placeholder="할 일을 입력하세요" maxlength="80" autocomplete="off" required>
+      <button type="submit">추가하기</button>
+    </form>
+
+    <div class="summary">
+      <span id="count">완료 0 / 전체 0</span>
+      <span id="percent">0%</span>
+    </div>
+    <div class="track"><div class="fill" id="progress"></div></div>
+
+    <ul id="task-list"></ul>
+    <p class="empty" id="empty">아직 등록된 할 일이 없어요.</p>
+    <div class="foot">Your day, one step at a time.</div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "my-first-checklist-tasks";
+    let tasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+
+    const form = document.querySelector("#task-form");
+    const input = document.querySelector("#task-input");
+    const list = document.querySelector("#task-list");
+    const empty = document.querySelector("#empty");
+    const count = document.querySelector("#count");
+    const percent = document.querySelector("#percent");
+    const progress = document.querySelector("#progress");
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    }
+
+    function render() {
+      list.innerHTML = "";
+      empty.hidden = tasks.length > 0;
+
+      tasks.forEach(task => {
+        const item = document.createElement("li");
+        if (task.done) item.classList.add("done");
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.className = "check";
+        checkbox.checked = task.done;
+        checkbox.setAttribute("aria-label", `${task.text} 완료`);
+        checkbox.addEventListener("change", () => {
+          task.done = checkbox.checked;
+          save();
+          render();
+        });
+
+        const label = document.createElement("span");
+        label.textContent = task.text;
+
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "delete";
+        remove.textContent = "삭제";
+        remove.addEventListener("click", () => {
+          tasks = tasks.filter(t => t.id !== task.id);
+          save();
+          render();
+        });
+
+        item.append(checkbox, label, remove);
+        list.append(item);
+      });
+
+      const completed = tasks.filter(task => task.done).length;
+      const rate = tasks.length ? Math.round(completed / tasks.length * 100) : 0;
+      count.textContent = `완료 ${completed} / 전체 ${tasks.length}`;
+      percent.textContent = `${rate}%`;
+      progress.style.width = `${rate}%`;
+    }
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+      tasks.push({ id: Date.now(), text, done: false });
+      save();
+      render();
+      input.value = "";
+      input.focus();
+    });
+
+    render();
+  </script>
+</body>
+</html>
